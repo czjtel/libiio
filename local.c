@@ -927,10 +927,14 @@ static int local_open(const struct iio_device *dev,
 	/*
 	 * Set watermark to the buffer size; the driver will adjust to its
 	 * maximum if it's too high without issuing an error.
+	 *
+	 * Kernel 6.x DMA engine buffers use FIXED_WATERMARK (read-only),
+	 * returning -EIO on write. Ignore it — the buffer works fine with
+	 * the driver's built-in watermark.
 	 */
 	ret = local_write_dev_attr(dev, "buffer/watermark",
 				   buf, strlen(buf) + 1, false);
-	if (ret < 0 && ret != -ENOENT && ret != -EACCES)
+	if (ret < 0 && ret != -ENOENT && ret != -EACCES && ret != -EIO)
 		return ret;
 
 	pdata->cancel_fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
